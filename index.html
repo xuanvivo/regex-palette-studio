@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>正则调试与配色工坊 - Regex Palette Studio</title>
+  <style>
+    :root {
+      --bg: #13111c;
+      --card: #1b1829;
+      --surface: #242038;
+      --border: #352f52;
+      --text: #f3f0ff;
+      --muted: #a69ec7;
+      --primary: #a855f7;
+      --pink: #ec4899;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #fb7185;
+      --mono: "SFMono-Regular", Consolas, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 85% 12%, #2b1a42 0%, var(--bg) 56%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 40px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 24px; font-weight: 700; }
+    header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .pills { display: flex; gap: 8px; }
+    .pill {
+      font-size: 12px; padding: 5px 11px; border-radius: 999px;
+      background: rgba(168, 85, 247, 0.16); color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; }
+    .card {
+      background: rgba(27, 24, 41, 0.94); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+    }
+    .card h2 { font-size: 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .row { display: flex; gap: 10px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+    input[type="text"], textarea {
+      width: 100%; background: #0f0d18; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-family: var(--mono); font-size: 13px; outline: none;
+    }
+    input[type="text"]:focus, textarea:focus { border-color: var(--primary); }
+    textarea { min-height: 110px; resize: vertical; }
+    .chip {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+    }
+    .chip:hover { border-color: var(--primary); color: #e9d5ff; }
+    .preview-box {
+      background: #0f0d18; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; font-family: var(--mono); font-size: 13px; white-space: pre-wrap;
+      min-height: 92px; margin-top: 10px;
+    }
+    mark {
+      background: rgba(236, 72, 153, 0.34); color: #fff; padding: 1px 3px;
+      border-radius: 4px; border-bottom: 2px solid var(--pink);
+    }
+    .groups {
+      margin-top: 12px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .group-item {
+      background: #171426; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; font-family: var(--mono);
+    }
+    .swatch-preview {
+      height: 128px; border-radius: 12px; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; padding: 16px; text-align: center;
+      margin-bottom: 14px; border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .swatch-preview strong { font-size: 19px; }
+    .swatch-preview span { font-size: 13px; margin-top: 4px; opacity: 0.9; }
+    .color-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .color-box {
+      background: #141122; border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      font-size: 12px; color: var(--muted);
+    }
+    .color-box input[type="color"] { width: 100%; height: 34px; border: none; background: transparent; cursor: pointer; margin-top: 6px; }
+    .metric-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .metric {
+      background: #141122; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .metric .label { font-size: 12px; color: var(--muted); }
+    .metric .val { font-size: 16px; font-weight: 700; margin-top: 4px; font-family: var(--mono); }
+    .pass { color: var(--ok); }
+    .fail { color: var(--err); }
+    pre {
+      background: #0f0d18; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; font-family: var(--mono); font-size: 12px; overflow-x: auto; color: #d8b4fe;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>正则调试与配色工坊 · Regex Palette Studio</h1>
+        <p>实时正则分组高亮调试 + WCAG 2.1 无障碍对比度与 CSS 渐变设计器</p>
+      </div>
+      <div class="pills">
+        <span class="pill">实时分组捕获</span>
+        <span class="pill">WCAG AA/AAA 校验</span>
+        <span class="pill">一键导出 CSS</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Regex Debugger -->
+      <section class="card">
+        <h2>
+          <span>正则表达式实时调试器</span>
+          <span id="rx-count" style="font-size:13px; color: var(--ok);">命中 3 处</span>
+        </h2>
+        <div class="row">
+          <input type="text" id="rx-pattern" value="([a-zA-Z0-9._-]+)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})" style="flex:1;" />
+          <input type="text" id="rx-flags" value="g" style="width: 72px; text-align:center;" title="Flags" />
+        </div>
+        <div class="row">
+          <button class="chip" data-rx="([a-zA-Z0-9._-]+)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})" data-flags="g">邮箱提取</button>
+          <button class="chip" data-rx="https?://([a-zA-Z0-9.-]+)(/[^\s]*)?" data-flags="g">URL 域名</button>
+          <button class="chip" data-rx="(\d{4})-(\d{2})-(\d{2})" data-flags="g">日期分组</button>
+          <button class="chip" data-rx="\b(?:\d{1,3}\.){3}\d{1,3}\b" data-flags="g">IPv4 地址</button>
+        </div>
+        <textarea id="rx-text">联系邮箱：dev-team@huaweicloud.example 或 ops_01@gallery.dev
+部署时间：2026-12-12 网关节点 10.24.0.18
+文档入口：https://gallery.developer.huaweicloud.com/gallery/submit-guide
+备份邮箱：support@studio.cn</textarea>
+        <div class="preview-box" id="rx-preview"></div>
+        <div class="groups" id="rx-groups"></div>
+      </section>
+
+      <!-- Right: Palette & WCAG Studio -->
+      <section class="card">
+        <h2>
+          <span>渐变配色与 WCAG 对比度工坊</span>
+          <button class="chip" id="btn-copy-css">复制 CSS</button>
+        </h2>
+        <div class="swatch-preview" id="swatch-preview">
+          <strong>无障碍可读性实时预览</strong>
+          <span>Gradient Contrast Preview · WCAG 2.1</span>
+        </div>
+        <div class="color-controls">
+          <div class="color-box">起始色 <input type="color" id="c-start" value="#6d28d9" /></div>
+          <div class="color-box">终止色 <input type="color" id="c-end" value="#db2777" /></div>
+          <div class="color-box">前景色 <input type="color" id="c-fg" value="#ffffff" /></div>
+        </div>
+        <div class="row">
+          <button class="chip" data-pal="#6d28d9,#db2777,#ffffff">紫韵洋红</button>
+          <button class="chip" data-pal="#0f766e,#0284c7,#ffffff">青蓝科技</button>
+          <button class="chip" data-pal="#1e293b,#334155,#f8fafc">深空岩灰</button>
+          <button class="chip" data-pal="#b45309,#dc2626,#ffffff">暖阳琥珀</button>
+        </div>
+        <div class="metric-row">
+          <div class="metric">
+            <div class="label">最低对比度（WCAG 2.1）</div>
+            <div class="val pass" id="wcag-ratio">6.84 : 1</div>
+          </div>
+          <div class="metric">
+            <div class="label">无障碍达标等级</div>
+            <div class="val pass" id="wcag-grade">AA / 大字 AAA 通过</div>
+          </div>
+        </div>
+        <pre id="css-code"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function runRegex() {
+      const pat = document.getElementById('rx-pattern').value;
+      const flags = document.getElementById('rx-flags').value || 'g';
+      const text = document.getElementById('rx-text').value;
+      const preview = document.getElementById('rx-preview');
+      const groupsEl = document.getElementById('rx-groups');
+      const countEl = document.getElementById('rx-count');
+      try {
+        const safeFlags = flags.includes('g') ? flags : flags + 'g';
+        const re = new RegExp(pat, safeFlags);
+        const matches = [...text.matchAll(re)];
+        let html = '', last = 0;
+        for (const m of matches) {
+          const idx = m.index ?? 0;
+          html += esc(text.slice(last, idx)) + '<mark>' + esc(m[0]) + '</mark>';
+          last = idx + m[0].length;
+        }
+        html += esc(text.slice(last));
+        preview.innerHTML = html || esc(text);
+        countEl.textContent = `命中 ${matches.length} 处`;
+        countEl.style.color = matches.length ? 'var(--ok)' : 'var(--warn)';
+        groupsEl.innerHTML = matches.slice(0, 6).map((m, i) => {
+          const caps = m.slice(1).map((g, gi) => `$${gi + 1}=${g ?? ''}`).join(' | ');
+          return `<div class="group-item"><strong>#${i + 1}</strong> ${esc(m[0])}${caps ? '<br><span style="color:var(--muted)">' + esc(caps) + '</span>' : ''}</div>`;
+        }).join('');
+      } catch (e) {
+        countEl.textContent = `语法错误：${e.message}`;
+        countEl.style.color = 'var(--err)';
+        preview.textContent = text;
+        groupsEl.innerHTML = '';
+      }
+    }
+    ['rx-pattern', 'rx-flags', 'rx-text'].forEach(id => document.getElementById(id).addEventListener('input', runRegex));
+    document.querySelectorAll('[data-rx]').forEach(btn => btn.onclick = () => {
+      document.getElementById('rx-pattern').value = btn.dataset.rx;
+      document.getElementById('rx-flags').value = btn.dataset.flags;
+      runRegex();
+    });
+    runRegex();
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    function luminance(hex) {
+      const rgb = hexToRgb(hex).map(v => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+    function contrast(a, b) {
+      const l1 = luminance(a), l2 = luminance(b);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function updatePalette() {
+      const s = document.getElementById('c-start').value;
+      const e = document.getElementById('c-end').value;
+      const fg = document.getElementById('c-fg').value;
+      const box = document.getElementById('swatch-preview');
+      box.style.background = `linear-gradient(135deg, ${s}, ${e})`;
+      box.style.color = fg;
+      const r1 = contrast(s, fg), r2 = contrast(e, fg);
+      const minR = Math.min(r1, r2);
+      const ratioEl = document.getElementById('wcag-ratio');
+      const gradeEl = document.getElementById('wcag-grade');
+      ratioEl.textContent = `${minR.toFixed(2)} : 1`;
+      if (minR >= 7) {
+        gradeEl.textContent = 'AAA 全部通过';
+        ratioEl.className = gradeEl.className = 'val pass';
+      } else if (minR >= 4.5) {
+        gradeEl.textContent = 'AA 正文通过';
+        ratioEl.className = gradeEl.className = 'val pass';
+      } else if (minR >= 3) {
+        gradeEl.textContent = '仅大字 AA 通过';
+        ratioEl.className = gradeEl.className = 'val';
+        gradeEl.style.color = 'var(--warn)';
+      } else {
+        gradeEl.textContent = '对比度不足';
+        ratioEl.className = gradeEl.className = 'val fail';
+      }
+      document.getElementById('css-code').textContent =
+`:root {
+  --brand-start: ${s};
+  --brand-end: ${e};
+  --brand-fg: ${fg};
+  --brand-gradient: linear-gradient(135deg, ${s}, ${e});
+}`;
+    }
+    ['c-start', 'c-end', 'c-fg'].forEach(id => document.getElementById(id).addEventListener('input', updatePalette));
+    document.querySelectorAll('[data-pal]').forEach(btn => btn.onclick = () => {
+      const [s, e, fg] = btn.dataset.pal.split(',');
+      document.getElementById('c-start').value = s;
+      document.getElementById('c-end').value = e;
+      document.getElementById('c-fg').value = fg;
+      updatePalette();
+    });
+    document.getElementById('btn-copy-css').onclick = () => navigator.clipboard?.writeText(document.getElementById('css-code').textContent);
+    updatePalette();
+  </script>
+</body>
+</html>
